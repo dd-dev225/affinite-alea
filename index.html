@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AFFINITÉ ALEA</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ensea: {
+                            blue: '#004b90',
+                            cyan: '#00b5e2',
+                            dark: '#002d57',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <!-- html2pdf -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="bg-black text-gray-200">
+    <div class="flex min-h-screen">
+
+        <!-- Sidebar: Bibliothèque -->
+        <aside class="w-80 glass-panel m-4 flex flex-col hidden md:flex sticky top-4 h-[calc(100vh-2rem)]">
+            <div class="p-6 border-b border-white/5 flex items-center gap-3">
+                <i data-lucide="layers" class="text-ensea-cyan w-8 h-8"></i>
+                <h1 class="text-xl font-extrabold tracking-tighter">AFFINITÉ <span
+                        class="bg-gradient-to-r from-ensea-blue to-ensea-cyan bg-clip-text text-transparent">ALEA</span>
+                </h1>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <div>
+                    <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-2 mb-2 block">Mes
+                        Classes</label>
+                    <div id="class-list" class="space-y-2">
+                        <!-- Classes will be injected here -->
+                    </div>
+                </div>
+
+                <div id="history-section" class="hidden pt-4 border-t border-white/10">
+                    <label
+                        class="text-[10px] font-bold text-ensea-cyan uppercase tracking-widest px-2 mb-2 block opacity-70">Historique
+                        Projets</label>
+                    <div id="project-history" class="space-y-2">
+                        <!-- History will be injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-white/10">
+                <button id="btn-new-class"
+                    class="w-full glass-btn py-3 rounded-lg flex items-center justify-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    Nouvelle Classe
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto">
+
+            <!-- Welcome View / Placeholder -->
+            <div id="welcome-view"
+                class="active-section flex-1 flex flex-col items-center justify-center text-center space-y-6">
+                <div class="levitate">
+                    <i data-lucide="shield" class="w-24 h-24 text-ensea-cyan opacity-30"></i>
+                </div>
+                <div class="max-w-md">
+                    <h2 class="text-3xl font-bold mb-4">Affinité ou Aléa ?</h2>
+                    <p class="text-gray-400">Sélectionnez une classe dans le menu ou créez-en une nouvelle pour
+                        commencer la répartition.</p>
+                </div>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="hidden-section flex-1 flex flex-col space-y-6">
+                <!-- Header -->
+                <div
+                    class="glass-panel p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <h2 id="view-class-name" class="text-2xl font-bold text-white">Nom de la Classe</h2>
+                        <p id="view-class-desc" class="text-gray-400 text-sm max-w-2xl truncate">Description de la
+                            classe...</p>
+                    </div>
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <button id="btn-edit-class" class="p-2 glass-panel hover:bg-white/10 transition-colors"
+                            title="Éditer">
+                            <i data-lucide="edit-3" class="w-5 h-5"></i>
+                        </button>
+                        <button id="btn-delete-class"
+                            class="p-2 glass-panel hover:bg-red-500/20 text-red-400 border-red-500/20 transition-colors"
+                            title="Supprimer">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Members List -->
+                    <section class="lg:col-span-1 glass-panel flex flex-col h-[500px] lg:h-auto lg:min-h-[400px]">
+                        <div class="p-4 border-b border-white/10 flex justify-between items-center">
+                            <h3 class="font-semibold flex items-center gap-2">
+                                <i data-lucide="users" class="w-4 h-4 text-blue-400"></i>
+                                Membres (<span id="count-members">0</span>)
+                            </h3>
+                            <label class="cursor-pointer hover:text-ensea-cyan transition-colors" title="Importer">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <input type="file" id="input-import" class="hidden" accept=".xlsx,.xls,.csv,.txt">
+                            </label>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-4 space-y-2" id="member-list">
+                            <!-- Members injected here -->
+                        </div>
+                        <div class="p-2 border-t border-white/10">
+                            <input id="input-new-member" type="text" placeholder="Ajouter un nom..."
+                                class="w-full glass-input p-2 rounded text-sm">
+                        </div>
+                    </section>
+
+                    <!-- Engine & Controls -->
+                    <section class="lg:col-span-2 flex flex-col space-y-6">
+                        <!-- Controls Panel with Tabs -->
+                        <div class="glass-panel p-0 overflow-hidden">
+                            <!-- Tabs Header -->
+                            <div class="flex border-b border-white/10">
+                                <button id="tab-auto"
+                                    class="flex-1 py-4 text-xs font-bold uppercase tracking-widest border-b-2 border-ensea-cyan bg-white/5 text-white transition-all">
+                                    <i data-lucide="zap" class="w-4 h-4 inline-block mr-2 text-ensea-cyan"></i>
+                                    Par Aléa
+                                </button>
+                                <button id="tab-manual"
+                                    class="flex-1 py-4 text-xs font-bold uppercase tracking-widest border-b-2 border-transparent hover:bg-white/5 text-gray-500 transition-all">
+                                    <i data-lucide="hand" class="w-4 h-4 inline-block mr-2"></i> Par Affinité
+                                </button>
+                            </div>
+
+                            <!-- Panel content -->
+                            <div class="p-6">
+                                <!-- Auto Panel -->
+                                <div id="panel-auto" class="space-y-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-2">
+                                            <label
+                                                class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Mode
+                                                Auto</label>
+                                            <select id="select-mode"
+                                                class="w-full glass-input p-3 rounded-lg appearance-none">
+                                                <option value="FIXED_SIZE">Taille des groupes</option>
+                                                <option value="FIXED_GROUPS">Nombre de groupes</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label id="label-mode-value"
+                                                class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Combien
+                                                ?</label>
+                                            <input id="input-mode-value" type="number" value="3" min="1"
+                                                class="w-full glass-input p-3 rounded-lg">
+                                        </div>
+                                    </div>
+                                    <button id="btn-generate"
+                                        class="w-full glass-btn py-4 rounded-xl text-lg flex items-center justify-center gap-3">
+                                        <i data-lucide="play" class="w-6 h-6"></i>
+                                        Générer pour le reste
+                                    </button>
+                                </div>
+
+                                <!-- Manual Panel -->
+                                <div id="panel-manual" class="hidden space-y-4">
+                                    <div class="flex items-center justify-between">
+                                        <p class="text-sm text-gray-400">Créez vos groupes manuellement en sélectionnant
+                                            les membres.</p>
+                                        <span
+                                            class="text-[10px] font-bold bg-white/10 px-2 py-1 rounded text-gray-400"><span
+                                                id="count-remaining">0</span> dispo.</span>
+                                    </div>
+
+                                    <div id="manual-builder" class="space-y-4">
+                                        <!-- Active group being built -->
+                                        <div class="p-4 bg-ensea-blue/5 rounded-xl border border-ensea-blue/20">
+                                            <div class="flex justify-between items-center mb-3">
+                                                <h4 class="text-xs font-bold uppercase text-ensea-cyan">Nouveau Groupe
+                                                    Manuel</h4>
+                                                <button id="btn-add-manual-group"
+                                                    class="text-[10px] font-bold text-white bg-ensea-blue px-3 py-1.5 rounded-lg hover:bg-ensea-cyan transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                                    Valider ce groupe
+                                                </button>
+                                            </div>
+                                            <div id="current-manual-selection"
+                                                class="flex flex-wrap gap-2 min-h-[40px] p-2 bg-black/20 rounded-lg border border-dashed border-white/10">
+                                                <!-- Selected members here -->
+                                                <span class="text-[10px] text-gray-600 italic m-auto">Aucun membre
+                                                    sélectionné</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Available members scrollable area -->
+                                        <div class="max-h-40 overflow-y-auto grid grid-cols-2 md:grid-cols-3 gap-2 p-1"
+                                            id="available-members-pool">
+                                            <!-- Available members here -->
+                                        </div>
+                                    </div>
+
+                                    <div id="manual-groups-list" class="space-y-2 pt-2 border-t border-white/10">
+                                        <!-- Formed manual groups here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Results -->
+                        <div id="results-area" class="space-y-4">
+                            <!-- Group results will be injected here -->
+                        </div>
+
+                        <!-- Export Actions -->
+                        <div id="export-actions" class="hidden-section flex gap-4">
+                            <button id="btn-export-pdf"
+                                class="flex-1 p-3 glass-panel hover:bg-white/5 flex items-center justify-center gap-2">
+                                <i data-lucide="file-text" class="text-red-400"></i> Export PDF
+                            </button>
+                            <button id="btn-export-excel"
+                                class="flex-1 p-3 glass-panel hover:bg-white/5 flex items-center justify-center gap-2">
+                                <i data-lucide="file-spreadsheet" class="text-green-400"></i> Export Excel
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-class"
+        class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md p-8 space-y-6">
+            <h3 id="modal-title" class="text-2xl font-bold">Nouvelle Classe</h3>
+            <div class="space-y-4">
+                <div class="space-y-2">
+                    <label class="text-sm text-gray-400">Nom de la classe</label>
+                    <input id="modal-input-name" type="text" placeholder="AS 3 ou ISE 3"
+                        class="w-full glass-input p-3 rounded-lg">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-sm text-gray-400">Description</label>
+                    <textarea id="modal-input-desc" rows="3" placeholder="La 4eme promotion de la division des AS..."
+                        class="w-full glass-input p-3 rounded-lg"></textarea>
+                </div>
+            </div>
+            <div class="flex gap-4">
+                <button id="btn-modal-cancel"
+                    class="flex-1 py-3 px-4 glass-panel hover:bg-white/10 transition-colors">Annuler</button>
+                <button id="btn-modal-save" class="flex-1 py-3 px-4 glass-btn rounded-lg">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theme Toggle -->
+    <button id="theme-toggle" class="theme-toggle-btn" title="Changer le thème">
+        <i data-lucide="sun" class="sun-icon"></i>
+        <i data-lucide="moon" class="moon-icon"></i>
+    </button>
+
+    <!-- Scripts -->
+    <script src="js/storage.js"></script>
+    <script src="js/parser.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
